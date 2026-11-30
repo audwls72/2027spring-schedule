@@ -109,10 +109,10 @@ table.tt td{border:0;padding:0;vertical-align:top}
     <label for="who">사람별 보기</label>
     <select id="who"><option value="">전체</option></select>
     <div class="legend">
-      <span><span class="sw" style="background:var(--heat1)"></span>1~2명</span>
-      <span><span class="sw" style="background:var(--heat2)"></span>3~4명</span>
-      <span><span class="sw" style="background:var(--heat3)"></span>5~6명</span>
-      <span><span class="sw" style="background:var(--heat4)"></span>7명+</span>
+      <span><span class="sw" style="background:var(--heat1)"></span>1~3명</span>
+      <span><span class="sw" style="background:var(--heat2)"></span>4~6명</span>
+      <span><span class="sw" style="background:var(--heat3)"></span>7~8명</span>
+      <span><span class="sw" style="background:var(--heat4)"></span>9명+</span>
       <span><i style="color:var(--maybe)">기울임</i> = 미확정</span>
     </div>
   </section>
@@ -197,7 +197,7 @@ function fillPeople(){
   sel.innerHTML='<option value="">전체</option>'+people.map(p=>`<option value="${p}">${p}</option>`).join("");
   sel.value=people.includes(keep)?keep:"";
 }
-const heat=c=>c>=7?"h4":c>=5?"h3":c>=3?"h2":c>=1?"h1":"";
+const heat=c=>c>=9?"h4":c>=7?"h3":c>=4?"h2":c>=1?"h1":"";
 const DOW=["일","월","화","수","목","금","토"];
 let selected=null;
 function uniq(list){const m=new Map();for(const x of list){if(!m.has(x.n))m.set(x.n,x)}return[...m.values()]}
