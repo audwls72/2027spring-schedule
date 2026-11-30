@@ -111,6 +111,8 @@ table.tt td{border:0;padding:0;vertical-align:top}
   <h2 class="big" id="cal">비정기 일정 달력</h2>
   <p class="sub" style="margin:0">날짜마다 빠지는 사람을 모았어요. 칸이 진할수록 많이 빠지는 날이에요. 날짜를 누르면 아래에 상세 사유가 나와요.</p>
 
+  <div class="tabs" role="tablist" id="calTabs" aria-label="팀 필터"></div>
+
   <section class="controls">
     <label for="who">사람별 보기</label>
     <select id="who"><option value="">전체</option></select>
@@ -193,9 +195,22 @@ const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
 const byDay={};
 for(const[n,s,e,r,m]of E){for(let d=parse(s);d<=parse(e);d.setDate(d.getDate()+1)){(byDay[key(d)]??=[]).push({n,r,m:!!m})}}
-const people=[...new Set([...E.map(x=>x[0]),...U.map(x=>x[0])])].sort((a,b)=>a.localeCompare(b,"ko"));
+const CT=[["전체",null],
+["프로그램 소팀1",["김명진","오하주","장다연","이민찬","이주형","고나연","황선민","김경린","정윤서","박상원","김준성","박성준","김채령","홍정우"]],
+["프로그램 소팀2",["조예서","오인택","정우혁","황서진","이건희","이은빈","이세준","한지민","김태양","신채연","정태경","김래환","박우현","우수연"]],
+["프로그램 소팀3",["민시연","안효기","김수안","권예빈","권우현","신상혁","이희진","최하람"]],
+["공연팀",["김태한","문다솔","이세준","김지후","홍정우","이서현"]],
+["디자인팀",["김선","장경희","김지후","권예빈","김수안","김경린","신채연","이은빈","박성준","고나연","안효기","오인택"]]];
+let team=null;
+const inTeam=n=>!team||team.includes(n);
+const dayList=k=>(byDay[k]||[]).filter(x=>inTeam(x.n));
 const sel=document.getElementById("who");
-for(const p of people){const o=document.createElement("option");o.value=p;o.textContent=p;sel.appendChild(o)}
+function fillPeople(){
+  const keep=sel.value;
+  const people=[...new Set([...E.map(x=>x[0]),...U.map(x=>x[0])])].filter(inTeam).sort((a,b)=>a.localeCompare(b,"ko"));
+  sel.innerHTML='<option value="">전체</option>'+people.map(p=>`<option value="${p}">${p}</option>`).join("");
+  sel.value=people.includes(keep)?keep:"";
+}
 const heat=c=>c>=7?"h4":c>=5?"h3":c>=3?"h2":c>=1?"h1":"";
 const DOW=["일","월","화","수","목","금","토"];
 let selected=null;
@@ -210,7 +225,7 @@ function render(){
     const first=new Date(y,mo,1).getDay(),last=new Date(y,mo+1,0).getDate();
     for(let i=0;i<first;i++)g.insertAdjacentHTML("beforeend",`<div class="day empty"></div>`);
     for(let d=1;d<=last;d++){
-      const dt=new Date(y,mo,d),k=key(dt),list=uniq(byDay[k]||[]);
+      const dt=new Date(y,mo,d),k=key(dt),list=uniq(dayList(k));
       const b=document.createElement("button");b.type="button";
       const wd=dt.getDay();
       const mine=who?list.filter(x=>x.n===who):list;
@@ -225,19 +240,29 @@ function render(){
   }
 }
 function showDetail(k){
-  const dt=parse(k),list=byDay[k]||[],el=document.getElementById("detail");
+  const el=document.getElementById("detail");
+  if(!k){el.innerHTML="<b>날짜를 눌러 보세요.</b>";return}
+  const dt=parse(k),list=dayList(k);
   const t=`${dt.getMonth()+1}월 ${dt.getDate()}일 (${DOW[dt.getDay()]})`;
   if(!list.length){el.innerHTML=`<b>${t}</b><p class="note" style="margin:6px 0 0">빠지는 사람이 없어요.</p>`;return}
   el.innerHTML=`<b>${t} · ${uniq(list).length}명 빠짐</b><ul>${list.map(x=>`<li><b>${x.n}</b> ${x.r}${x.m?'<span class="tag">미확정</span>':""}</li>`).join("")}</ul>`;
 }
-const topDays=Object.entries(byDay).map(([k,l])=>[k,uniq(l).length]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,8);
-const tb=document.getElementById("top");
-for(const[k,c]of topDays){const dt=parse(k);const b=document.createElement("button");b.type="button";
-  b.innerHTML=`${dt.getMonth()+1}/${dt.getDate()} (${DOW[dt.getDay()]}) <b>${c}명</b>`;
-  b.onclick=()=>{selected=k;showDetail(k);render();document.getElementById("detail").scrollIntoView({behavior:"smooth",block:"nearest"})};tb.appendChild(b)}
-document.getElementById("undated").innerHTML=U.map(([n,t])=>`<tr><td><b>${n}</b></td><td>${t}</td></tr>`).join("");
+function renderSide(){
+  const topDays=Object.keys(byDay).map(k=>[k,uniq(dayList(k)).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,8);
+  const tb=document.getElementById("top");tb.innerHTML="";
+  if(!topDays.length)tb.innerHTML='<span class="note">이 팀은 날짜가 정해진 일정이 없어요.</span>';
+  for(const[k,c]of topDays){const dt=parse(k);const b=document.createElement("button");b.type="button";
+    b.innerHTML=`${dt.getMonth()+1}/${dt.getDate()} (${DOW[dt.getDay()]}) <b>${c}명</b>`;
+    b.onclick=()=>{selected=k;showDetail(k);render();document.getElementById("detail").scrollIntoView({behavior:"smooth",block:"nearest"})};tb.appendChild(b)}
+  const u=U.filter(([n])=>inTeam(n));
+  document.getElementById("undated").innerHTML=u.length?u.map(([n,t])=>`<tr><td><b>${n}</b></td><td>${t}</td></tr>`).join(""):'<tr><td colspan="2" class="note">이 팀은 날짜 미정 일정이 없어요.</td></tr>';
+}
+const ctabs=document.getElementById("calTabs");
+CT.forEach(([name,m],i)=>{const b=document.createElement("button");b.type="button";b.role="tab";b.textContent=name;b.setAttribute("aria-selected",i===0?"true":"false");
+  b.onclick=()=>{ctabs.querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected","false"));b.setAttribute("aria-selected","true");team=m;fillPeople();renderSide();showDetail(selected);render()};
+  ctabs.appendChild(b)});
 sel.onchange=render;
-render();
+fillPeople();renderSide();render();
 })();</script>
 <script>(()=>{
 const S={"김지후": ["OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "김채령": ["XXXXXXXXXXXOOOO", "XXXXXXXXXXXOOOO", "XXXXXXXXXXXOOOO", "XXXXXXXXXXXOOOO", "XXXXXXXXXXXOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "조예서": ["OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "김태한": ["XXXXXXXXXXXXXXX", "XXXXXXOOOOOOOOO", "XXXXXXOOOOOOOOO", "XXXXXXOOOOOOOOO", "OOOOOOXXXXXXXXX", "XXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXX"], "황선민": ["OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "정우혁": ["OOOOXXXOOOOOOOO", "OOOOXXXOOOOOOOO", "OOOOXXXOOOOXXXO", "OOOOXXXOOOOOOOO", "OOOOXXXXXXXXXXX", "XXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXX"], "김경린": ["???????????????", "???????????????", "???????????????", "???????????????", "???????????????", "???????????????", "OOOOOOOXXXOOOOO"], "고나연": ["OOOOOOOOOOXXOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOXXOOO", "OOOOOOOOOOOOOOO", "OOOOOOOXOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "장다연": ["XXXXXXXOOXXXOOO", "XXXXXXXOOOOOOOX", "XXXXXXXOOXXXOOO", "XXXXXXXOOOOOOOO", "XXXXXXXOOOOOOOO", "OOOOOXXOOOOOOOO", "OOOOOXXOOOOOOOO"], "천준범": ["OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOXXOOOOO", "XXXXXXXXXOOOOOO", "OOOOOOOOOOOOOOO", "XXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXX"], "신상혁": ["XXXXOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOXXX", "XXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXX"], "민시연": ["OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "XXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXX"], "황서진": ["XXXXXXOOOOXXXOO", "OOOOOOOOOOOOOOO", "XXXXXXOOOOXXXOO", "OOOOOOOOOOOOOOO", "XXXXXXOOOOOOOOO", "OOOOOOOOOOOOOOO", "OXXOOOOOOOOOOOO"], "정태경": ["OOOOXXXXXXXOOOO", "OOOOXXXOOOOOOOO", "OOOOXXXXXXXOOOO", "OOOOXXXOOOOOOOO", "OOOOXXXXXXXOOOO", "XXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXX"], "문다솔": ["OXXXXXXOOOOOOOO", "OXXXXXXOOOOOOOO", "OXXXXXXOOOOOOOO", "OXXXXXXOOOOOOOO", "OXXXXXXOOOOOOOO", "XXXXXXXXXXXXXXX", "XXXXXXXXXXXOOOO"], "이건희": ["OOOOXXXOOOOOOOO", "OOOOXXXXXOOOOOO", "OOOOXXXOOOOOOOX", "OOXXXXXOOOOOOOO", "OOOOXXXOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "김선": ["OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "신채연": ["OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "이은빈": ["OOOOOOOXXXXXXOO", "OOOOOOOOOOOOOOO", "OOOOOOOXXXXXXOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOXXXXOO", "XXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXX"], "권예빈": ["OOOOOXXOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOXXOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOXXOOOOOOOO", "OOOOOXXOOOOOOOO", "OOOOOOOOOOOOOOO"], "이세준": ["OOXXXOOOOOXXXOO", "OOOOOOOOOOOOOOO", "OOXXXOOOOOXXXOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOXXXXXXXXXXXX", "OOOXXXXXXXXXXXX"], "한지민": ["OOOOXXXXXXXXXXO", "OOOOXXXOOOOOOOO", "OOOOXXXXXXXXXXO", "OOOOXXXOOOOOOOO", "OOOOXXXXXXXXXXO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "이민찬": ["OOOOOOOOXXXOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOXXXOOOO", "OOOOOOOXXOOOOOO", "OOOOOOOXXOOOOOO"], "우수연": ["???????????????", "???????????????", "???????????????", "???????????????", "???????????????", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "김태양": ["OOOOOOOOOOXXOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOXX", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOXX", "OOOOOOOOOOOOOOO"], "권우현": ["XXXXXXOOOOOOOOO", "XXXXXXOOOOOOOOO", "XXXXXXOOOOOOOOO", "XXXXXXOOOOOOOOO", "XXXXXXOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "박성준": ["OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "최하람": ["XXXXXXXXXOOOOOO", "XXXXXXXXXOOOOOO", "XXXXXXXXXOOOOOO", "XXXXXXXXXOOOOOO", "XXXXXXXXXOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOXXOOOOOOOO"], "이주형": ["OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "박우현": ["OOOXXXXOOOOOOOO", "OOOXXXXOOOOOOOO", "OOOXXXXOOOOOOOO", "OOOXXXXOOOOOOOO", "OOOXXXXOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "김준성": ["OOOOOOOOOOOOXXX", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOXXX", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "장경희": ["OOOXXXXXXOOOOOO", "OOOOOOOOOOOOOOO", "XXXXXXXXXXXXXXX", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOXXXXXX", "XXXXXXXXXXXXXXX"], "안효기": ["OOOOOOOOOOOXXXO", "OOOOOOOOOOOXXXO", "OOOOOOOOOOOXXXO", "OOOOOOOOOOOXXXO", "OOOOOOOOOOOXXXO", "OOOOOOOOOOOXXXO", "OOOOOOXXXXXXXXO"], "정윤서": ["OOOOXXXXOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOXXXXOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "박상원": ["OOOOXXXOOOOOOOO", "OOOOXXXOOOOOOOO", "OOOOXXXOOOOOOOO", "OOOOXXXOOOOOOOO", "OOOOXXXOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOXXXXXOOOO"], "이서현": ["XOOOOOOOOOOOXXX", "XOOOOOOOOOOOXXX", "XOOOOOOOOOOOXXX", "XOOOOOOOOOOOXXX", "XOOOOOOOOOOOXXX", "XXXOOOOOOOXXXXX", "XXXOOOOOOOXXXXX"], "오하주": ["OOXXXXXXXXXOOOO", "OOOOOXXXXXXXXXO", "OOXXXXXXXXXOOOO", "OOOOOXXXXXXXXXO", "OOXXXXXXXXXOOOO", "XXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXX"], "김명진": ["OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "이희진": ["OXXXXXXXXOOOOXX", "OXXXXXXXXOOOOXX", "OXXXXXXXXOOOOXX", "OXXXXXXXXOOOXXO", "OXXXXXXXXOOOOXX", "OXXXXXXXXOOOOXX", "OXXXXXXXXOOOOXX"], "오인택": ["???????????????", "???????????????", "???????????????", "???????????????", "???????????????", "???????????????", "???????????????"], "이우진": ["OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"], "김수안": ["OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOO"]};
