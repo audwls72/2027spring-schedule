@@ -96,7 +96,6 @@ table.tt td{border:0;padding:0;vertical-align:top}
   <section class="block" id="teams">
     <h2 class="big">팀별 회의 가능 시간</h2>
     <div class="tabs" role="tablist" id="teamTabs"></div>
-    <div class="top" id="teamTop"></div>
     <div class="members" id="teamMembers"></div>
     <div class="ttwrap"><table class="tt" id="teamTable"></table></div>
     <div class="ttdetail" id="teamDetail" hidden></div>
@@ -116,11 +115,6 @@ table.tt td{border:0;padding:0;vertical-align:top}
       <span><span class="sw" style="background:var(--heat4)"></span>7명+</span>
       <span><i style="color:var(--maybe)">기울임</i> = 미확정</span>
     </div>
-  </section>
-
-  <section>
-    <h2>가장 많이 빠지는 날</h2>
-    <div class="top" id="top"></div>
   </section>
 
   <section class="detail" id="detail" hidden></section>
@@ -240,12 +234,6 @@ function showDetail(k){
   el.innerHTML=`<b>${t} · ${uniq(list).length}명 빠짐</b><ul>${list.map(x=>`<li><b>${x.n}</b> ${x.r}${x.m?'<span class="tag">미확정</span>':""}</li>`).join("")}</ul>`;
 }
 function renderSide(){
-  const topDays=Object.keys(byDay).map(k=>[k,uniq(dayList(k)).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,8);
-  const tb=document.getElementById("top");tb.innerHTML="";
-  if(!topDays.length)tb.innerHTML='<span class="note">이 팀은 날짜가 정해진 일정이 없어요.</span>';
-  for(const[k,c]of topDays){const dt=parse(k);const b=document.createElement("button");b.type="button";
-    b.innerHTML=`${dt.getMonth()+1}/${dt.getDate()} (${DOW[dt.getDay()]}) <b>${c}명</b>`;
-    b.onclick=()=>{selected=k;showDetail(k);render();document.getElementById("detail").scrollIntoView({behavior:"smooth",block:"nearest"})};tb.appendChild(b)}
   const u=U.filter(([n])=>inTeam(n));
   document.getElementById("undated").innerHTML=u.length?u.map(([n,t])=>`<tr><td><b>${n}</b></td><td>${t}</td></tr>`).join(""):'<tr><td colspan="2" class="note">이 팀은 날짜 미정 일정이 없어요.</td></tr>';
 }
@@ -298,10 +286,6 @@ function render(prefix,members){
     det.innerHTML=`<b>${DAYS[d]}요일 ${hr(H0+i)}~${hr(H0+i+1)}</b>`+line("ok","가능",c.o)+line("no","불가",c.x)+line("un","미정",c.u)+(nr.length?`<p><span class="lab no">미응답 ${nr.length}</span> ${nr.join(", ")}</p>`:"");
   };
   tb.onclick=e=>{const b=e.target.closest(".slot");if(b)show(+b.dataset.d,+b.dataset.i)};
-  const slots=[];for(let i=0;i<HN;i++)for(let d=0;d<7;d++)slots.push([g[i][d].o.length,d,i]);
-  slots.sort((a,b)=>b[0]-a[0]||a[1]-b[1]||a[2]-b[2]);
-  const top=document.getElementById(prefix+"Top");top.innerHTML="<span class='note' style='align-self:center'>가장 많이 모이는 시간</span>";
-  for(const[n,d,i]of slots.slice(0,6)){const b=document.createElement("button");b.type="button";b.innerHTML=`${DAYS[d]} ${hr(H0+i)} <b>${n}명</b>`;b.onclick=()=>show(d,i);top.appendChild(b)}
   document.getElementById(prefix+"Members").innerHTML=`<span style="background:none;padding-left:0" class="note">응답 ${resp.length}명</span>`+members.map(n=>S[n]?`<span>${n}</span>`:`<span class="nr" title="설문 미응답">${n} · 미응답</span>`).join("");
   det.hidden=true;
 }
