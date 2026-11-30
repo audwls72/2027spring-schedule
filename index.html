@@ -91,25 +91,18 @@ table.tt td{border:0;padding:0;vertical-align:top}
 </head><body><div class="wrap">
   <header>
     <h1>기획단 일정 보드</h1>
-    <p class="sub">2027 전기 새터 기획단 설문(11/26~29) 기준이에요. 위에는 팀별 평상시 요일·시간별 회의 가능 인원, 아래에는 12월~2월 여행 같은 날짜별 일정이 있어요.</p>
   </header>
-
-  <nav class="jump" aria-label="구역 바로가기">
-    <a href="#teams">팀별 회의 가능 시간</a><a href="#cal">비정기 일정 달력</a>
-  </nav>
 
   <section class="block" id="teams">
     <h2 class="big">팀별 회의 가능 시간</h2>
-    <p class="sub" style="margin:0">평상시 한 주 기준, 1시간 단위로 가능한 사람 수와 불가능한 사람 이름이에요. 초록이 진할수록 많이 모여요. 파란 테두리는 가장 많이 모이는 시간이에요. 칸을 누르면 아래에 가능한 사람 명단과 불가 이유가 나와요.</p>
     <div class="tabs" role="tablist" id="teamTabs"></div>
     <div class="top" id="teamTop"></div>
     <div class="members" id="teamMembers"></div>
     <div class="ttwrap"><table class="tt" id="teamTable"></table></div>
-    <div class="ttdetail" id="teamDetail">칸을 눌러 보세요.</div>
+    <div class="ttdetail" id="teamDetail" hidden></div>
   </section>
 
   <h2 class="big" id="cal">비정기 일정 달력</h2>
-  <p class="sub" style="margin:0">날짜마다 빠지는 사람을 모았어요. 칸이 진할수록 많이 빠지는 날이에요. 날짜를 누르면 아래에 상세 사유가 나와요.</p>
 
   <div class="tabs" role="tablist" id="calTabs" aria-label="팀 필터"></div>
 
@@ -130,7 +123,7 @@ table.tt td{border:0;padding:0;vertical-align:top}
     <div class="top" id="top"></div>
   </section>
 
-  <section class="detail" id="detail"><b>날짜를 눌러 보세요.</b></section>
+  <section class="detail" id="detail" hidden></section>
 
   <div id="months" style="display:grid;gap:20px"></div>
 
@@ -139,7 +132,6 @@ table.tt td{border:0;padding:0;vertical-align:top}
     <div class="tw"><table><thead><tr><th>이름</th><th>내용</th></tr></thead><tbody id="undated"></tbody></table></div>
   </section>
 
-  <p class="note">설문 응답 기준이에요. 김준성 12/19~22 라식은 정확한 날짜를 몰라 기간 전체를 미확정으로 넣었어요. 이희진의 '11월 19~20, 11월 23~31'은 12월 오기로 보고 넣었어요. 이은빈 '2월 셋째 주'는 2/15~21로 잡았어요. 김명진 화·목 18시 회의처럼 매주 반복되는 일정은 시간표 엑셀에 있어요.</p>
 </div>
 
 <script>(()=>{
@@ -241,7 +233,7 @@ function render(){
 }
 function showDetail(k){
   const el=document.getElementById("detail");
-  if(!k){el.innerHTML="<b>날짜를 눌러 보세요.</b>";return}
+  el.hidden=!k;if(!k)return;
   const dt=parse(k),list=dayList(k);
   const t=`${dt.getMonth()+1}월 ${dt.getDate()}일 (${DOW[dt.getDay()]})`;
   if(!list.length){el.innerHTML=`<b>${t}</b><p class="note" style="margin:6px 0 0">빠지는 사람이 없어요.</p>`;return}
@@ -301,7 +293,7 @@ function render(prefix,members){
   const show=(d,i)=>{
     tb.querySelectorAll(".slot.sel").forEach(b=>b.classList.remove("sel"));
     tb.querySelector(`.slot[data-d="${d}"][data-i="${i}"]`)?.classList.add("sel");
-    const c=g[i][d];
+    const c=g[i][d];det.hidden=false;
     const line=(cls,lab,arr)=>`<p><span class="lab ${cls}">${lab} ${arr.length}</span> ${arr.map(n=>NOTE[n]&&cls!=="ok"?`${n}<span class="note"> (${NOTE[n]})</span>`:n).join(", ")||"-"}</p>`;
     det.innerHTML=`<b>${DAYS[d]}요일 ${hr(H0+i)}~${hr(H0+i+1)}</b>`+line("ok","가능",c.o)+line("no","불가",c.x)+line("un","미정",c.u)+(nr.length?`<p><span class="lab no">미응답 ${nr.length}</span> ${nr.join(", ")}</p>`:"");
   };
@@ -311,7 +303,7 @@ function render(prefix,members){
   const top=document.getElementById(prefix+"Top");top.innerHTML="<span class='note' style='align-self:center'>가장 많이 모이는 시간</span>";
   for(const[n,d,i]of slots.slice(0,6)){const b=document.createElement("button");b.type="button";b.innerHTML=`${DAYS[d]} ${hr(H0+i)} <b>${n}명</b>`;b.onclick=()=>show(d,i);top.appendChild(b)}
   document.getElementById(prefix+"Members").innerHTML=`<span style="background:none;padding-left:0" class="note">응답 ${resp.length}명</span>`+members.map(n=>S[n]?`<span>${n}</span>`:`<span class="nr" title="설문 미응답">${n} · 미응답</span>`).join("");
-  det.textContent="칸을 눌러 보세요.";
+  det.hidden=true;
 }
 const tabs=document.getElementById("teamTabs");
 TEAMS.forEach(([name,m],k)=>{const b=document.createElement("button");b.type="button";b.role="tab";b.textContent=name;
