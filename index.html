@@ -1,0 +1,197 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>기획단 비정기 일정 달력</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: 상단 요약 → 인원 필터 → 12·1·2월 달력 세로 배치 → 날짜 미정 목록. 날짜 칸 색 농도 = 빠지는 인원 */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#1b2230; --muted:#667085; --line:#e2e6ec;
+  --accent:#2f5bd3; --heat1:#fde9e4; --heat2:#f9c8bb; --heat3:#f19a85; --heat4:#de6a52;
+  --maybe:#8a6d1f; --maybe-bg:#fff4d6; --chip:#eef2fb;
+  --font:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12151b; --surface:#1a1f28; --fg:#e7eaf0; --muted:#98a2b3; --line:#2c3340;
+  --accent:#8aa8ff; --heat1:#3a2622; --heat2:#5a2f27; --heat3:#80392b; --heat4:#a8452f;
+  --maybe:#f2d27a; --maybe-bg:#3a3118; --chip:#243049; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151b; --surface:#1a1f28; --fg:#e7eaf0; --muted:#98a2b3; --line:#2c3340;
+  --accent:#8aa8ff; --heat1:#3a2622; --heat2:#5a2f27; --heat3:#80392b; --heat4:#a8452f;
+  --maybe:#f2d27a; --maybe-bg:#3a3118; --chip:#243049; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.5}
+.wrap{max-width:1100px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1{font-size:1.6rem;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:1.15rem;margin:0 0 10px;font-weight:700}
+.sub{color:var(--muted);margin:4px 0 0}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+select{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;color:var(--muted);font-size:12px;align-items:center}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:8px}
+.top button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:4px 12px;cursor:pointer}
+.top button b{font-variant-numeric:tabular-nums}
+.month{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:12px;color:var(--muted);text-align:center;padding:2px 0;font-weight:600}
+.dow.sun,.day.sun .dn{color:#d14b3a}.dow.sat,.day.sat .dn{color:var(--accent)}
+.day{min-height:92px;border:1px solid var(--line);border-radius:8px;padding:5px 6px;display:flex;flex-direction:column;gap:3px;cursor:pointer;background:var(--surface);text-align:left;font:inherit;color:inherit;min-width:0}
+.day.empty{visibility:hidden;cursor:default}
+.day.h1{background:var(--heat1)}.day.h2{background:var(--heat2)}.day.h3{background:var(--heat3)}.day.h4{background:var(--heat4)}
+.day.sel{outline:2px solid var(--accent)}
+.day.dim{opacity:.35}
+.dhead{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
+.dn{font-weight:600;font-variant-numeric:tabular-nums}
+.cnt{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.names{font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.names .m{color:var(--maybe);font-style:italic}
+.detail{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.detail ul{margin:6px 0 0;padding-left:18px}
+.tag{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--maybe-bg);color:var(--maybe);margin-left:4px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+.tw{overflow-x:auto}
+td,th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px}
+.note{color:var(--muted);font-size:12px}
+@media (max-width:640px){.day{min-height:54px}.names{display:none}.cnt{font-size:12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head><body><div class="wrap">
+  <header>
+    <h1>기획단 비정기 일정 달력</h1>
+    <p class="sub">2026년 12월 ~ 2027년 2월, 날짜마다 빠지는 사람을 모았어요. 칸이 진할수록 많이 빠지는 날이에요. 날짜를 누르면 아래에 상세 사유가 나와요.</p>
+  </header>
+
+  <section class="controls">
+    <label for="who">사람별 보기</label>
+    <select id="who"><option value="">전체</option></select>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--heat1)"></span>1~2명</span>
+      <span><span class="sw" style="background:var(--heat2)"></span>3~4명</span>
+      <span><span class="sw" style="background:var(--heat3)"></span>5~6명</span>
+      <span><span class="sw" style="background:var(--heat4)"></span>7명+</span>
+      <span><i style="color:var(--maybe)">기울임</i> = 미확정</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>가장 많이 빠지는 날</h2>
+    <div class="top" id="top"></div>
+  </section>
+
+  <section class="detail" id="detail"><b>날짜를 눌러 보세요.</b></section>
+
+  <div id="months" style="display:grid;gap:20px"></div>
+
+  <section class="month">
+    <h2>날짜 미정 일정</h2>
+    <div class="tw"><table><thead><tr><th>이름</th><th>내용</th></tr></thead><tbody id="undated"></tbody></table></div>
+  </section>
+
+  <p class="note">설문 응답 기준이에요. 김준성 12/19~22 라식은 정확한 날짜를 몰라 기간 전체를 미확정으로 넣었어요. 이희진의 '11월 19~20, 11월 23~31'은 12월 오기로 보고 넣었어요. 이은빈 '2월 셋째 주'는 2/15~21로 잡았어요. 김명진 화·목 18시 회의처럼 매주 반복되는 일정은 시간표 엑셀에 있어요.</p>
+</div>
+
+<script>(()=>{
+const SHOW_REASON=true;
+// [이름, 시작, 끝, 사유, 미확정?]
+const E=[
+["김지후","2026-12-19","2026-12-21","가족여행"],["김지후","2026-12-25","2026-12-25","약속"],["김지후","2027-01-01","2027-01-01","약속"],
+["김채령","2027-01-22","2027-01-24","서울 일정"],["김채령","2027-02-12","2027-02-13","여행"],
+["김태한","2027-01-11","2027-01-14","여행"],
+["황선민","2027-01-18","2027-01-26","여행"],
+["김경린","2026-12-28","2026-12-28","일정"],["김경린","2026-12-30","2026-12-31","일정"],["김경린","2027-01-07","2027-01-08","일정"],
+["고나연","2026-12-18","2027-01-03","여행"],["고나연","2027-01-15","2027-01-17","여행"],
+["장다연","2026-12-19","2026-12-20","본가"],["장다연","2026-12-21","2026-12-24","이 중 2박3일 여행",1],["장다연","2027-01-23","2027-01-23","당일 여행"],
+["천준범","2027-01-20","2027-01-23","창글리 방문 (유력)",1],
+["신상혁","2027-01-29","2027-01-30","정주행 원티드 합동워크샵"],
+["민시연","2027-01-11","2027-01-29","창글리"],
+["황서진","2026-12-30","2027-01-02","여행"],["황서진","2027-01-20","2027-01-22","여행"],["황서진","2027-02-27","2027-02-27","밴드 동아리 공연"],
+["정태경","2026-12-19","2026-12-20","기여행"],["정태경","2027-01-16","2027-01-17","기여행"],
+["문다솔","2027-02-04","2027-02-04","일정"],["문다솔","2027-02-14","2027-02-14","일정"],["문다솔","2027-01-26","2027-01-30","이 사이 여행 (날짜 미확정)",1],
+["이건희","2027-01-22","2027-01-22","참여 어려움"],
+["김선","2027-01-15","2027-02-02","여행 (업무는 계속)"],
+["신채연","2027-02-16","2027-02-19","여행"],
+["이은빈","2026-12-19","2026-12-20","선약"],["이은빈","2027-02-15","2027-02-21","일본여행 (2월 셋째 주)",1],
+["권예빈","2026-12-20","2026-12-23","여행"],["권예빈","2027-01-15","2027-01-20","불가 가능성",1],
+["이세준","2026-12-21","2026-12-21","고교 초청 (가능성)",1],["이세준","2026-12-22","2026-12-23","고등학교 초청"],["이세준","2027-01-04","2027-01-04","학사설명회 알바 (1/4 또는 1/8)",1],["이세준","2027-01-08","2027-01-08","학사설명회 알바 (1/4 또는 1/8)",1],["이세준","2027-01-09","2027-01-09","학사설명회 알바"],
+["이민찬","2026-12-19","2026-12-28","일정"],["이민찬","2027-01-01","2027-01-08","일정"],["이민찬","2027-01-11","2027-01-15","기여행"],
+["김태양","2026-12-24","2026-12-24","가족 제사"],["김태양","2026-12-25","2026-12-27","여행 (확실 X)",1],["김태양","2027-01-18","2027-01-26","여행"],
+["박성준","2026-12-25","2026-12-27","여행"],
+["최하람","2027-01-05","2027-01-09","수련회"],
+["김준성","2026-12-19","2026-12-22","이 사이 라식수술",1],["김준성","2026-12-23","2026-12-25","크리스마스 (집)"],["김준성","2026-12-30","2027-01-01","가족여행"],["김준성","2027-02-04","2027-02-04","VOK 현장리허설 (시간 미정)"],["김준성","2027-02-16","2027-02-16","VOK 현장리허설 (시간 미정)"],["김준성","2027-02-23","2027-02-23","VOK 현장리허설 (시간 미정)"],
+["장경희","2027-01-10","2027-01-13","해외여행 (앞뒤 2~3일 변동 가능)"],
+["안효기","2026-12-26","2026-12-26","일정"],["안효기","2026-12-30","2026-12-30","일정"],["안효기","2027-01-05","2027-01-09","일정"],["안효기","2027-01-29","2027-01-30","일정"],
+["정윤서","2026-12-22","2026-12-22","부모님 생신"],["정윤서","2026-12-25","2026-12-27","약속"],["정윤서","2027-01-09","2027-01-10","여행"],["정윤서","2027-01-16","2027-01-17","울랄라 기여행"],["정윤서","2027-01-20","2027-01-20","약속"],["정윤서","2027-01-29","2027-01-29","정주행 워크샵"],
+["이서현","2026-12-19","2026-12-20","칼디 기여행 (여수)"],["이서현","2026-12-24","2027-01-01","가족여행·약속"],["이서현","2027-01-03","2027-01-11","독일"],["이서현","2027-01-16","2027-01-17","울랄라 기여행, 1/17 생일 본가"],
+["오하주","2027-01-24","2027-01-30","여행"],
+["이희진","2026-12-19","2026-12-20","종강 여행 (미정)",1],["이희진","2026-12-23","2027-01-03","본가·가족여행"],
+["이우진","2027-01-11","2027-01-15","여행"],
+];
+const U=[
+["조예서","1월 1박2일 여행, 2월 3박4일 여행, 일루젼 기여행 (모두 날짜 미정)"],
+["고나연","2월 중 3주 동안 오케스트라 PT"],
+["신상혁","방학 중 짧은 여행 (최대 3박4일)"],
+["이은빈","설 연휴"],
+["권우현","방학 마지막 2주 동안 저녁 이후 허리케인 활동"],
+["안효기","1월 말 중 추가로 5일 정도"],
+["박상원","중국 여행 (날짜 미정)"],
+["이서현","1/23 전 하루 서울 약속, 1~2월 정형외과 통원 (불규칙)"],
+["오하주","중국 방문 가능성 (미정)"],
+["이우진","1월 말 1박2일 여행"],
+["김경린","나머지 일정 아직 계획 없음"],
+];
+const pad=n=>String(n).padStart(2,"0");
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const byDay={};
+for(const[n,s,e,r,m]of E){for(let d=parse(s);d<=parse(e);d.setDate(d.getDate()+1)){(byDay[key(d)]??=[]).push({n,r,m:!!m})}}
+const people=[...new Set([...E.map(x=>x[0]),...U.map(x=>x[0])])].sort((a,b)=>a.localeCompare(b,"ko"));
+const sel=document.getElementById("who");
+for(const p of people){const o=document.createElement("option");o.value=p;o.textContent=p;sel.appendChild(o)}
+const heat=c=>c>=7?"h4":c>=5?"h3":c>=3?"h2":c>=1?"h1":"";
+const DOW=["일","월","화","수","목","금","토"];
+let selected=null;
+function uniq(list){const m=new Map();for(const x of list){if(!m.has(x.n))m.set(x.n,x)}return[...m.values()]}
+function render(){
+  const who=sel.value,box=document.getElementById("months");box.innerHTML="";
+  for(const[y,mo]of[[2026,11],[2027,0],[2027,1]]){
+    const sec=document.createElement("section");sec.className="month";
+    sec.innerHTML=`<h2>${y}년 ${mo+1}월</h2>`;
+    const g=document.createElement("div");g.className="grid";
+    DOW.forEach((d,i)=>{g.insertAdjacentHTML("beforeend",`<div class="dow ${i==0?"sun":i==6?"sat":""}">${d}</div>`)});
+    const first=new Date(y,mo,1).getDay(),last=new Date(y,mo+1,0).getDate();
+    for(let i=0;i<first;i++)g.insertAdjacentHTML("beforeend",`<div class="day empty"></div>`);
+    for(let d=1;d<=last;d++){
+      const dt=new Date(y,mo,d),k=key(dt),list=uniq(byDay[k]||[]);
+      const b=document.createElement("button");b.type="button";
+      const wd=dt.getDay();
+      const mine=who?list.filter(x=>x.n===who):list;
+      b.className=`day ${heat(list.length)} ${wd==0?"sun":wd==6?"sat":""} ${who&&!mine.length?"dim":""} ${selected===k?"sel":""}`;
+      b.innerHTML=`<div class="dhead"><span class="dn">${d}</span>${list.length?`<span class="cnt">${list.length}명</span>`:""}</div>`+
+        `<div class="names">${list.map(x=>`<span class="${x.m?"m":""}">${x.n}</span>`).join(", ")}</div>`;
+      b.setAttribute("aria-label",`${mo+1}월 ${d}일, ${list.length}명 불참`);
+      b.onclick=()=>{selected=k;showDetail(k);render()};
+      g.appendChild(b);
+    }
+    sec.appendChild(g);box.appendChild(sec);
+  }
+}
+function showDetail(k){
+  const dt=parse(k),list=byDay[k]||[],el=document.getElementById("detail");
+  const t=`${dt.getMonth()+1}월 ${dt.getDate()}일 (${DOW[dt.getDay()]})`;
+  if(!list.length){el.innerHTML=`<b>${t}</b><p class="note" style="margin:6px 0 0">빠지는 사람이 없어요.</p>`;return}
+  el.innerHTML=`<b>${t} · ${uniq(list).length}명 빠짐</b><ul>${list.map(x=>`<li><b>${x.n}</b> ${SHOW_REASON?x.r:""}${x.m?'<span class="tag">미확정</span>':""}</li>`).join("")}</ul>`;
+}
+const topDays=Object.entries(byDay).map(([k,l])=>[k,uniq(l).length]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,8);
+const tb=document.getElementById("top");
+for(const[k,c]of topDays){const dt=parse(k);const b=document.createElement("button");b.type="button";
+  b.innerHTML=`${dt.getMonth()+1}/${dt.getDate()} (${DOW[dt.getDay()]}) <b>${c}명</b>`;
+  b.onclick=()=>{selected=k;showDetail(k);render();document.getElementById("detail").scrollIntoView({behavior:"smooth",block:"nearest"})};tb.appendChild(b)}
+document.getElementById("undated").innerHTML=U.map(([n,t])=>`<tr><td><b>${n}</b></td><td>${SHOW_REASON?t:"날짜 미정 일정 있음"}</td></tr>`).join("");
+sel.onchange=render;
+render();
+})();</script>
+
+</body></html>
