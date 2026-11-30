@@ -91,24 +91,16 @@ table.tt td{border:0;padding:0;vertical-align:top}
 </head><body><div class="wrap">
   <header>
     <h1>기획단 일정 보드</h1>
-    <p class="sub">2027 전기 새터 기획단 설문(11/26~29) 기준이에요. 위에는 평상시 요일·시간별 회의 가능 인원, 아래에는 12월~2월 여행 같은 날짜별 일정이 있어요.</p>
+    <p class="sub">2027 전기 새터 기획단 설문(11/26~29) 기준이에요. 위에는 팀별 평상시 요일·시간별 회의 가능 인원, 아래에는 12월~2월 여행 같은 날짜별 일정이 있어요.</p>
   </header>
 
   <nav class="jump" aria-label="구역 바로가기">
-    <a href="#all">전체 회의 가능 시간</a><a href="#teams">팀별 회의 가능 시간</a><a href="#cal">비정기 일정 달력</a>
+    <a href="#teams">팀별 회의 가능 시간</a><a href="#cal">비정기 일정 달력</a>
   </nav>
-
-  <section class="block" id="all">
-    <h2 class="big">전체 회의 가능 시간</h2>
-    <p class="sub" style="margin:0">평상시 한 주 기준, 1시간 단위로 가능한 사람 수와 이름이에요. 초록이 진할수록 많이 모여요. 파란 테두리는 가장 많이 모이는 시간이에요. 칸을 누르면 아래에 불가·미정 명단까지 나와요.</p>
-    <div class="top" id="allTop"></div>
-    <div class="members" id="allMembers"></div>
-    <div class="ttwrap"><table class="tt" id="allTable"></table></div>
-    <div class="ttdetail" id="allDetail">칸을 눌러 보세요.</div>
-  </section>
 
   <section class="block" id="teams">
     <h2 class="big">팀별 회의 가능 시간</h2>
+    <p class="sub" style="margin:0">평상시 한 주 기준, 1시간 단위로 가능한 사람 수와 이름이에요. 초록이 진할수록 많이 모여요. 파란 테두리는 가장 많이 모이는 시간이에요. 칸을 누르면 아래에 불가·미정 명단까지 나와요.</p>
     <div class="tabs" role="tablist" id="teamTabs"></div>
     <div class="top" id="teamTop"></div>
     <div class="members" id="teamMembers"></div>
@@ -296,8 +288,6 @@ function render(prefix,members){
   document.getElementById(prefix+"Members").innerHTML=`<span style="background:none;padding-left:0" class="note">응답 ${resp.length}명</span>`+members.map(n=>S[n]?`<span>${n}</span>`:`<span class="nr" title="설문 미응답">${n} · 미응답</span>`).join("");
   det.textContent="칸을 눌러 보세요.";
 }
-const everyone=[...Object.keys(S),...NONRESP];
-render("all",everyone);
 const tabs=document.getElementById("teamTabs");
 TEAMS.forEach(([name,m],k)=>{const b=document.createElement("button");b.type="button";b.role="tab";b.textContent=name;
   b.onclick=()=>{tabs.querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected","false"));b.setAttribute("aria-selected","true");render("team",m)};
